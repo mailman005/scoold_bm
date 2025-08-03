@@ -1,0 +1,157 @@
+#macro(reportspage $reports )
+#foreach($showreport in $reports)
+	<div class="reportbox card-panel #if ($showreport.closed)closed-report z-depth-0#end">
+		<div class="row mbn">
+			<div class="col m7 mediumText">
+				#if ($showreport.closed)#set($hideCheck = "")#else#set($hideCheck = "hide")#end
+				<div class="left mrl green-text report-closed-icon ${hideCheck}"><i class="fa fa-check"></i></div>
+				#if($showreport.description && !$showreport.description.isEmpty())
+					<small class="grey-text"><strong>$!lang.get("reports.$!{showreport.subType.toLowerCase()}")</strong></small>
+					<br>
+					$showreport.description
+				#else
+						$!lang.get("reports.$!{showreport.subType.toLowerCase()}")
+				#end
+			</div>
+			<div class="col m5 r">
+				#if($showreport.link && $showreport.link.length() > 1)
+				<a href="$!showreport.link" class="btn green darken-1"><i class="fa fa-external-link-square white-text"></i> $!lang.get('reports.goto')</a>
+				#end
+			</div>
+		</div>
+
+		<div class="viewbox">
+			<div class="row">
+				<div class="col m12">
+					#if($showreport.properties.size() > 0)
+						#foreach($key in $showreport.properties.keySet())
+							#if($key != "key" && $!showreport.properties.get($key))
+								<div><code><b>$!key</b>: $!showreport.properties.get($key)</code></div>
+							#end
+						#end
+					#end
+
+					#if ($showreport.name && $showreport.content && !$showreport.content.isEmpty())
+					<div>
+						#if(!$showreport.name.startsWith("ParaObject "))
+							<div><strong>$showreport.name</strong></div>
+						#end
+						#set($_showBody = $!showreport.content)
+						<span>$_showBody</span>
+					</div>
+					#end
+				</div>
+			</div>
+
+			<div class="row">
+				<div class="col m6 s12">
+					<div class="valign-wrapper">
+						#if ($showreport.closed)#set($hideClose = "hide")#else#set($hideClose = "")#end
+						<a href="#" class="btn-flat editlink report-close-btn ${hideClose} pln" title="Close report">
+							<strong><i class="fa fa-check"></i>&nbsp;$!lang.get("close")</strong>
+						</a>
+						#if($showreport.parentid && !$showreport.parentid.isEmpty() && $lang.get("reports.awaitingapproval") == $showreport.description)
+							<a href="$reportslink/$!showreport.id/approve" class="btn-flat approve-btn green-text ${hideClose}" title="Approve content">
+								<strong><i class="fa fa-check"></i>&nbsp;$!lang.get("posts.approve")</strong>
+							</a>
+						#end
+						#if($showreport.subType.toLowerCase() == "spam")
+							<a href="$reportslink/$!showreport.id/confirm-spam?spam=true" class="btn-flat approve-btn red-text ${hideClose}" title="Confirm Spam">
+								<strong><i class="fa fa-thumbs-down"></i>&nbsp;Confirm Spam</strong>
+							</a>
+							<a href="$reportslink/$!showreport.id/confirm-spam?spam=false" class="btn-flat approve-btn green-text ${hideClose}" title="Not Spam">
+								<strong><i class="fa fa-thumbs-up"></i>&nbsp;Not Spam</strong>
+							</a>
+						#end
+						#if ($showreport.closed)#set($hideOpen = "")#else#set($hideOpen = "hide")#end
+						<a href="$reportslink/$!showreport.id/open" class="btn-flat report-open-btn pln ${hideOpen}" title="Reopen report">
+							<strong><i class="fa fa-undo"></i>&nbsp;$!lang.get("reopen")</strong>
+						</a>
+						#if ($isAdmin)
+						<a href="$reportslink/$!showreport.id/delete" title="Delete" class="btn-flat red-text delete-report">
+							<strong><i class="fa fa-trash-o"></i>&nbsp;$!lang.get("delete")</strong>
+						</a>
+						#end
+					</div>
+				</div>
+				<div class="col m6 s12 r">
+					<strong> <i class="fa fa-user-circle grey-text"></i>
+						#if ($showreport.creatorid)
+						<a href="$profilelink/$!showreport.creatorid" title="Go to profile">$!showreport.authorName</a>
+						#else
+						<span>$!showreport.authorName</span>
+						#end
+					</strong> &nbsp;
+					<span class="right grey-text"><i class="fa fa-clock-o"></i>#formatdate($!showreport.timestamp "")</span>
+					<br>
+					#if ($showreport.solution && !$showreport.solution.isEmpty())
+					#set($hide = "" )#else#set($hide = "hide" )#end
+					<div class="${hide}">
+						<i class="fa fa-info-circle grey-text" title="$!lang.get('reports.actionstaken')"></i>
+						<span class="report-solution-text">$!showreport.solution</span>
+					</div>
+				</div>
+			</div>
+
+		</div>
+
+		<div class="row hide editbox">
+			<div class="col s12">
+				<form method="post" action="$reportslink/$!showreport.id/close" class="close-report-form">
+					#sectoken(false)
+					<div class="input-field">
+						<label>$!lang.get('reports.actionstaken')</label>
+						<textarea name="solution" class="materialize-textarea mbm"></textarea>
+					</div>
+					<button type="submit" class="btn waves-effect waves-light report-solution-btn">$!lang.get('save') &amp; $!lang.get('close')</button>
+				</form>
+			</div>
+		</div>
+	</div>
+#end
+#end
+
+#if($getreportform)
+	#reportform($type $parentid $link)
+#else
+	<div class="page-wrapper">
+		<div class="row valign-wrapper">
+			<div class="col m8">
+				<h2>$!lang.get("reports.title") #showcount($itemcount.count)</h2>
+			</div>
+			<div class="col m4 right-align">
+				#if ($isAdmin && $unapprovedCount > 0)
+				<span class="mrm">
+					<a href="$reportslink/cleanup-unapproved" class="red-text post-refresh rusure">
+						<i class="fa fa-trash-o"></i> $!lang.get('reports.cleanup')
+					</a>
+				</span>
+				#end
+				#if ($isAdmin && $itemcount.count > 0)
+				<strong>
+					<a href="$reportslink/delete-all" class="red-text post-refresh rusure">
+						<i class="fa fa-trash-o"></i> $!lang.get('deleteall')
+					</a>
+				</strong>
+				#end
+			</div>
+		</div>
+
+		<div class="preview-dialog jqmWindow hide"> <div class="center">#ajaxloading(false)</div></div>
+		#if ($itemcount.count == 0)
+			<div class="largeText center-align grey-text">
+				<div class="em5v">
+					<div class="hugeText mvl"><i class="fa fa-check-circle-o"></i></div>
+					$!lang.get("about.reports.2")
+				</div>
+			</div>
+		#else
+			#paginate("reports" $itemcount "" "page")
+		#end
+	</div>
+#end
+
+
+
+
+
